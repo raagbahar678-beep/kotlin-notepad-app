@@ -2789,7 +2789,7 @@ class MainActivity : Activity() {
     }
 
     // ───────── taps from the editor ─────────
-    fun preChar(p: Pane, ch: Char): Boolean {
+fun preChar(p: Pane, ch: Char): Boolean {
         val c = ch.lowercaseChar()
         if (scmActive && scmPane === p && scmStart >= 0) {
             if (c == 's') { scmSave(); return true }
@@ -3003,6 +3003,32 @@ class MainActivity : Activity() {
         p.view.scrollToLine(target.line, false)
     }
 
+    /** Delete (remove the text of) every bookmarked line in the current tab. Undo (Ctrl+Z) restores the text. */
+    fun deleteBookmarkedLines(after: (() -> Unit)? = null) {
+        val p = cur ?: return
+        if (p.doc.indexing) { toast("Still indexing — try again in a moment"); return }
+        if (p.bookmarks.isEmpty()) { toast("No bookmarks in this tab"); return }
+        val tot = p.doc.total
+        val lns = p.bookmarks.map { it.line }.filter { it in 0 until tot }.distinct().sorted()
+        if (lns.isEmpty()) { toast("No bookmarked lines to delete"); return }
+        DBuilder(this).setTitle("Delete bookmarked lines")
+            .setMessage("Delete ${lns.size} bookmarked line(s) from this tab?  (Undo available)")
+            .setPositiveButton("Delete") { _, _ ->
+                val rs = ArrayList<IntArray>()
+                for (l in lns) rs.add(intArrayOf(l, l))
+                val v = p.view
+                p.doc.deleteRanges(rs, v.caretL, v.caretC)
+                p.bookmarks.clear()
+                p.rebuildBm()
+                v.delPreview = null
+                v.clampCaret()
+                v.afterEdit()
+                sessionDirty = true
+                toast("Deleted ${lns.size} bookmarked line(s)")
+                after?.invoke()
+            }.setNegativeButton("Cancel", null).show()
+    }
+
     fun showBookmarks() {
         val p = cur ?: return
         val box = LinearLayout(this)
@@ -3013,6 +3039,11 @@ class MainActivity : Activity() {
         fun fill() {
             box.removeAllViews()
             val list = p.bookmarks.sortedBy { it.line }
+            if (list.isNotEmpty()) {
+                box.addView(mkBtn("🗑 Delete all bookmarked lines", 0xFF5C1A1A.toInt(), 0xFFFFAAAA.toInt()) {
+                    deleteBookmarkedLines { dref[0]?.dismiss() }
+                }, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 0f, 4))
+            }
             if (list.isEmpty()) {
                 val t = mkTv("No bookmarks yet.\nCtrl+B, or tap the left gutter, to add.", 0xFF999999.toInt(), 13f)
                 t.setPadding(dp(12), dp(12), dp(12), dp(12))
@@ -3831,7 +3862,7 @@ class MainActivity : Activity() {
         val p = cur ?: return
         val items = arrayOf(
             "Open in New Tab…", "Save As…", "Go to Line… (Ctrl+G)", "Special Copy Mode (Ctrl+M)",
-            "Toggle Bookmark (Ctrl+B)", "Next Bookmark (F2)", "Previous Bookmark (Shift+F2)", "Clear All Bookmarks",
+            "Toggle Bookmark (Ctrl+B)", "Next Bookmark (F2)", "Previous Bookmark (Shift+F2)", "Clear All Bookmarks", "Delete Bookmarked Lines",
             "Font…", "Text Colour…", "Background Colour…", "Zoom In (Ctrl++)", "Zoom Out (Ctrl+-)", "Reset Zoom",
             "Next Tab (Ctrl+Tab)", "Previous Tab (Ctrl+Shift+Tab)", "Keyboard on/off", "Show / Hide Line Numbers", "About", "📌 Floating window (Ctrl+Shift+T)", "Exit")
         DBuilder(this).setTitle("Menu").setItems(items) { _, which ->
@@ -3844,22 +3875,23 @@ class MainActivity : Activity() {
                 5 -> bmNext(true)
                 6 -> bmNext(false)
                 7 -> { p.bookmarks.clear(); p.rebuildBm(); sessionDirty = true }
-                8 -> fontDialog()
-                9 -> colourDialog("Text colour", p.view.fg) { c -> p.view.fg = c; p.view.invalidate(); sessionDirty = true }
-                10 -> colourDialog("Background colour", p.view.bgc) { c -> p.view.bgc = c; p.view.invalidate(); sessionDirty = true }
-                11 -> zoomBy(1)
-                12 -> zoomBy(-1)
-                13 -> { p.view.fontSize = 11; p.view.applyFont(); sessionDirty = true }
-                14 -> nextTab(1)
-                15 -> nextTab(-1)
-                16 -> {
+                8 -> deleteBookmarkedLines()
+                9 -> fontDialog()
+                10 -> colourDialog("Text colour", p.view.fg) { c -> p.view.fg = c; p.view.invalidate(); sessionDirty = true }
+                11 -> colourDialog("Background colour", p.view.bgc) { c -> p.view.bgc = c; p.view.invalidate(); sessionDirty = true }
+                12 -> zoomBy(1)
+                13 -> zoomBy(-1)
+                14 -> { p.view.fontSize = 11; p.view.applyFont(); sessionDirty = true }
+                15 -> nextTab(1)
+                16 -> nextTab(-1)
+                17 -> {
                     val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
                     if (imm.isActive(p.view)) imm.hideSoftInputFromWindow(p.view.windowToken, 0) else { p.view.requestFocus(); p.view.showKeyboard() }
                 }
-                17 -> toggleNums()
-                18 -> showAbout()
-                19 -> toggleFloat()
-                20 -> { saveSessionNow(true); finish() }
+                18 -> toggleNums()
+                19 -> showAbout()
+                20 -> toggleFloat()
+                21 -> { saveSessionNow(true); finish() }
                 else -> { }
             }
         }.show()
@@ -3870,7 +3902,7 @@ class MainActivity : Activity() {
             "Opens text files of any size (bytes → many GB). Only the visible lines are ever loaded; the file is indexed in the background and you can start reading immediately. Editing unlocks when indexing finishes.\n\n" +
             "Shortcuts (external keyboard):\n" +
             " Ctrl+O / Ctrl+Shift+O  Open file(s)\n Ctrl+S / Ctrl+Shift+S  Save / Save As\n Ctrl+T  New tab · Ctrl+W  Close tab\n Ctrl+Tab / Ctrl+Shift+Tab  Switch tab\n" +
-            " Ctrl+H / Ctrl+F  Find & Replace\n Ctrl+G  Go to line\n Ctrl+Z / Ctrl+Y  Undo / Redo\n Ctrl+B  Bookmark · F2 / Shift+F2  Next / previous\n Ctrl+Shift+B  Bookmark list\n" +
+            " Ctrl+H / Ctrl+F  Find & Replace\n Ctrl+G  Go to line\n Ctrl+Z / Ctrl+Y  Undo / Redo\n Ctrl+B  Bookmark · F2 / Shift+F2  Next / previous\n Ctrl+Shift+B  Bookmark list (has a "Delete all bookmarked lines" button)\n" +
             " Ctrl+M  Special Copy Mode (then S = save range, R = clear)\n Ctrl+ + / Ctrl+ −  Zoom (also Ctrl+wheel, pinch)\n" +
             " Keys U / D  Auto-scroll direction\n Shift+wheel  Sideways scroll\n Ctrl+Shift+T  Floating always-on-top window (drag title bar to move, drag edges/corners to resize)\n\n" +
             "Touch: drag = scroll, long-press = select, double-tap = select word, drag the right/bottom bars to jump anywhere in huge files, tap the left gutter (dot or line number) to add / remove a bookmark circle, tap the blue status bar to copy the current line number.").setPositiveButton("OK", null).show()
