@@ -2551,7 +2551,7 @@ class MainActivity : Activity() {
     }
 
     // ───────── Delete-lines panel ─────────
-    private fun buildDelPanel(): LinearLayout {
+private fun buildDelPanel(): LinearLayout {
         val p = LinearLayout(this)
         p.orientation = LinearLayout.VERTICAL
         p.setBackgroundColor(0xFFECF0F1.toInt())
@@ -2789,7 +2789,7 @@ class MainActivity : Activity() {
     }
 
     // ───────── taps from the editor ─────────
-fun preChar(p: Pane, ch: Char): Boolean {
+    fun preChar(p: Pane, ch: Char): Boolean {
         val c = ch.lowercaseChar()
         if (scmActive && scmPane === p && scmStart >= 0) {
             if (c == 's') { scmSave(); return true }
@@ -3902,7 +3902,7 @@ fun preChar(p: Pane, ch: Char): Boolean {
             "Opens text files of any size (bytes → many GB). Only the visible lines are ever loaded; the file is indexed in the background and you can start reading immediately. Editing unlocks when indexing finishes.\n\n" +
             "Shortcuts (external keyboard):\n" +
             " Ctrl+O / Ctrl+Shift+O  Open file(s)\n Ctrl+S / Ctrl+Shift+S  Save / Save As\n Ctrl+T  New tab · Ctrl+W  Close tab\n Ctrl+Tab / Ctrl+Shift+Tab  Switch tab\n" +
-            " Ctrl+H / Ctrl+F  Find & Replace\n Ctrl+G  Go to line\n Ctrl+Z / Ctrl+Y  Undo / Redo\n Ctrl+B  Bookmark · F2 / Shift+F2  Next / previous\n Ctrl+Shift+B  Bookmark list (has a "Delete all bookmarked lines" button)\n" +
+            " Ctrl+H / Ctrl+F  Find & Replace\n Ctrl+G  Go to line\n Ctrl+Z / Ctrl+Y  Undo / Redo\n Ctrl+B  Bookmark · F2 / Shift+F2  Next / previous\n Ctrl+Shift+B  Bookmark list (has a Delete-all-bookmarked-lines button)\n" +
             " Ctrl+M  Special Copy Mode (then S = save range, R = clear)\n Ctrl+ + / Ctrl+ −  Zoom (also Ctrl+wheel, pinch)\n" +
             " Keys U / D  Auto-scroll direction\n Shift+wheel  Sideways scroll\n Ctrl+Shift+T  Floating always-on-top window (drag title bar to move, drag edges/corners to resize)\n\n" +
             "Touch: drag = scroll, long-press = select, double-tap = select word, drag the right/bottom bars to jump anywhere in huge files, tap the left gutter (dot or line number) to add / remove a bookmark circle, tap the blue status bar to copy the current line number.").setPositiveButton("OK", null).show()
