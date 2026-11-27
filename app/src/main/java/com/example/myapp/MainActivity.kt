@@ -1628,7 +1628,10 @@ class EditorView(ctx: Context, val pane: Pane, val app: MainActivity) : View(ctx
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         val clip = cm.primaryClip
         if (clip != null && clip.itemCount > 0) {
-            val s = clip.getItemAt(0).coerceToText(context).toString()
+            val it0 = clip.getItemAt(0)
+            // use the plain-text part of the clipboard first: coerceToText() converts the HTML part and DROPS list numbers (1. 2. 3.)
+            val plain = it0.text
+            val s = if (plain != null && plain.isNotEmpty()) plain.toString() else it0.coerceToText(context).toString()
             if (s.isNotEmpty()) insertKeepView(s)
         }
     }
@@ -2478,7 +2481,7 @@ class MainActivity : Activity() {
         rs.addView(rrStatus)
         p.addView(rs)
 
-        // auto scroll
+// auto scroll
         val ss = section(0xFF2C3E50.toInt())
         ss.addView(mkTv("AUTO-SCROLL  (keys U / D = direction)", cWhite, 12f))
         dirUpBtn = mkBtn("▲ Up (U)", 0xFF2980B9.toInt(), cWhite) { setDir("up") }
@@ -2551,7 +2554,7 @@ class MainActivity : Activity() {
     }
 
     // ───────── Delete-lines panel ─────────
-private fun buildDelPanel(): LinearLayout {
+    private fun buildDelPanel(): LinearLayout {
         val p = LinearLayout(this)
         p.orientation = LinearLayout.VERTICAL
         p.setBackgroundColor(0xFFECF0F1.toInt())
